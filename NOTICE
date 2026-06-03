@@ -1,0 +1,14 @@
+公益物资包分拣配额与签收追溯批量对账与审计服务
+Copyright (c) 2024
+
+本软件使用以下第三方开源组件：
+
+1. Echo Web Framework (github.com/labstack/echo/v4)
+   - 许可证: MIT License
+   - 网站: https://echo.labstack.com/
+
+2. Go SQLite Driver (github.com/mattn/go-sqlite3)
+   - 许可证: MIT License
+   - 网站: https://github.com/mattn/go-sqlite3
+
+本软件基于 MIT 许可证发布，允许自由使用、修改和分发。

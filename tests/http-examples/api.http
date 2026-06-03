@@ -1,0 +1,456 @@
+### 公益物资包分拣配额与签收追溯批量对账与审计服务 API 测试示例
+### 使用 VS Code REST Client 插件或类似工具执行
+
+@baseUrl = http://localhost:8080/api/v1
+
+### 健康检查
+GET http://localhost:8080/health
+
+### ==================== 物资批次 API ====================
+
+### 获取物资批次列表
+GET {{baseUrl}}/batches?page=1&page_size=10
+
+### 获取物资批次列表（按状态筛选）
+GET {{baseUrl}}/batches?page=1&page_size=10&status=confirmed
+
+### 创建物资批次
+POST {{baseUrl}}/batches
+Content-Type: application/json
+
+{
+  "batch_code": "BATCH-2024-NEW-001",
+  "batch_name": "新捐赠物资批次",
+  "responsible_person": "张三",
+  "batch_date": "2024-06-15",
+  "total_quantity": 500,
+  "remaining_quantity": 500,
+  "expiry_date": "2025-06-15",
+  "source": "社会捐赠",
+  "remark": "第一批测试数据"
+}
+
+### 获取单个物资批次
+GET {{baseUrl}}/batches/1
+
+### 更新物资批次
+PUT {{baseUrl}}/batches/1
+Content-Type: application/json
+
+{
+  "batch_name": "更新后的批次名称",
+  "total_quantity": 600,
+  "remark": "更新备注"
+}
+
+### 物资批次状态流转（提交审核）
+POST {{baseUrl}}/batches/1/status
+Content-Type: application/json
+
+{
+  "to_status": "pending_review",
+  "operator": "张三",
+  "reason": "提交审核"
+}
+
+### 物资批次状态流转（确认）
+POST {{baseUrl}}/batches/1/status
+Content-Type: application/json
+
+{
+  "to_status": "confirmed",
+  "operator": "李四",
+  "reason": "审核通过"
+}
+
+### 删除物资批次
+DELETE {{baseUrl}}/batches/1?operator=张三
+
+### ==================== 分拣清单 API ====================
+
+### 获取分拣清单列表
+GET {{baseUrl}}/sorting-lists?page=1&page_size=10
+
+### 创建分拣清单
+POST {{baseUrl}}/sorting-lists
+Content-Type: application/json
+
+{
+  "list_code": "SORT-2024-NEW-001",
+  "list_name": "新分拣清单",
+  "responsible_person": "王五",
+  "sorting_date": "2024-06-16",
+  "batch_id": 1,
+  "total_packages": 50,
+  "sorted_packages": 0,
+  "remark": "待分拣"
+}
+
+### 分拣清单批量导入预检
+POST {{baseUrl}}/sorting-lists/precheck
+Content-Type: application/json
+
+{
+  "list_code": "SORT-PRECHECK-001",
+  "batch_id": 1,
+  "total_count": 100
+}
+
+### 获取单个分拣清单
+GET {{baseUrl}}/sorting-lists/1
+
+### 分拣清单状态流转
+POST {{baseUrl}}/sorting-lists/1/status
+Content-Type: application/json
+
+{
+  "to_status": "confirmed",
+  "operator": "王五",
+  "reason": "分拣完成"
+}
+
+### ==================== 物资包 API ====================
+
+### 获取物资包列表
+GET {{baseUrl}}/packages?page=1&page_size=10
+
+### 创建物资包
+POST {{baseUrl}}/packages
+Content-Type: application/json
+
+{
+  "package_code": "PKG-NEW-001",
+  "package_name": "新物资包裹",
+  "responsible_person": "赵六",
+  "pack_date": "2024-06-17",
+  "batch_id": 1,
+  "sorting_list_id": 1,
+  "quantity": 20,
+  "package_type": "标准箱",
+  "weight": 15.5,
+  "is_mixed_batch": false,
+  "remark": "标准包装"
+}
+
+### 打包物资包计算
+POST {{baseUrl}}/packages/calculate
+Content-Type: application/json
+
+{
+  "batch_id": 1,
+  "target_quantity": 100
+}
+
+### 物资包归档与快照
+POST {{baseUrl}}/packages/archive
+Content-Type: application/json
+
+{
+  "package_id": 1,
+  "operator": "赵六",
+  "snapshot_reason": "归档保存"
+}
+
+### 物资包状态流转
+POST {{baseUrl}}/packages/1/status
+Content-Type: application/json
+
+{
+  "to_status": "packed",
+  "operator": "赵六"
+}
+
+### ==================== 社区配额 API ====================
+
+### 获取社区配额列表
+GET {{baseUrl}}/quotas?page=1&page_size=10
+
+### 创建社区配额
+POST {{baseUrl}}/quotas
+Content-Type: application/json
+
+{
+  "quota_code": "QUOTA-NEW-001",
+  "quota_name": "新社区配额",
+  "responsible_person": "孙七",
+  "community_name": "城南社区",
+  "community_level": "A",
+  "batch_id": 1,
+  "allocated_quantity": 100,
+  "received_quantity": 0,
+  "demand_level": 5,
+  "historical_difference": 0,
+  "remark": "高需求社区"
+}
+
+### 配额建议计算
+POST {{baseUrl}}/quotas/suggest
+Content-Type: application/json
+
+{
+  "community_id": 1,
+  "batch_id": 1,
+  "demand_level": 5,
+  "available_stock": 500,
+  "historical_difference": -10.5,
+  "expiry_days": 60
+}
+
+### 配额超发异常判定
+POST {{baseUrl}}/quotas/check-overissue
+Content-Type: application/json
+
+{
+  "quota_id": 1,
+  "requested_quantity": 150
+}
+
+### 社区配额状态流转
+POST {{baseUrl}}/quotas/1/status
+Content-Type: application/json
+
+{
+  "to_status": "allocated",
+  "operator": "孙七"
+}
+
+### ==================== 出库记录 API ====================
+
+### 获取出库记录列表
+GET {{baseUrl}}/outbounds?page=1&page_size=10
+
+### 创建出库记录
+POST {{baseUrl}}/outbounds
+Content-Type: application/json
+
+{
+  "record_code": "OUT-NEW-001",
+  "record_name": "新出库记录",
+  "responsible_person": "周八",
+  "outbound_date": "2024-06-18",
+  "batch_id": 1,
+  "package_id": 1,
+  "quantity": 20,
+  "receiver_name": "李站长",
+  "receiver_phone": "13800138000",
+  "destination": "城南社区服务站",
+  "remark": "正常出库"
+}
+
+### 出库记录状态流转
+POST {{baseUrl}}/outbounds/1/status
+Content-Type: application/json
+
+{
+  "to_status": "shipped",
+  "operator": "周八"
+}
+
+### ==================== 签收凭证 API ====================
+
+### 获取签收凭证列表
+GET {{baseUrl}}/vouchers?page=1&page_size=10
+
+### 创建签收凭证
+POST {{baseUrl}}/vouchers
+Content-Type: application/json
+
+{
+  "voucher_code": "VCR-NEW-001",
+  "voucher_name": "新签收凭证",
+  "responsible_person": "吴九",
+  "receipt_date": "2024-06-19",
+  "package_id": 1,
+  "outbound_record_id": 1,
+  "community_name": "城南社区",
+  "receiver_name": "李站长",
+  "receiver_id_card": "310***********1234",
+  "received_quantity": 18,
+  "expected_quantity": 20,
+  "remark": "签收完成"
+}
+
+### 签收凭证状态流转
+POST {{baseUrl}}/vouchers/1/status
+Content-Type: application/json
+
+{
+  "to_status": "confirmed",
+  "operator": "吴九"
+}
+
+### ==================== 差异单 API ====================
+
+### 获取差异单列表
+GET {{baseUrl}}/differences?page=1&page_size=10
+
+### 创建差异单
+POST {{baseUrl}}/differences
+Content-Type: application/json
+
+{
+  "sheet_code": "DIFF-NEW-001",
+  "sheet_name": "新差异单",
+  "responsible_person": "郑十",
+  "report_date": "2024-06-20",
+  "voucher_id": 1,
+  "package_id": 1,
+  "expected_quantity": 20,
+  "actual_quantity": 18,
+  "difference_type": "shortage",
+  "difference_reason": "运输途中丢失2件",
+  "handler": "郑十",
+  "handle_deadline": "2024-06-22 18:00:00",
+  "remark": "需补发"
+}
+
+### 处理差异单
+POST {{baseUrl}}/differences/1/handle
+Content-Type: application/json
+
+{
+  "handle_result": "已补发2件，问题解决",
+  "handler": "郑十"
+}
+
+### ==================== 统计聚合 API ====================
+
+### 分拣准确率统计
+GET {{baseUrl}}/statistics/accuracy?start_date=2024-01-01&end_date=2024-12-31&dimension=daily&metric_type=accuracy_rate
+
+### 签收完成率统计
+GET {{baseUrl}}/statistics/completion?start_date=2024-01-01&end_date=2024-12-31&dimension=batch&metric_type=completion_rate
+
+### 配额满足率统计
+GET {{baseUrl}}/statistics/satisfaction?start_date=2024-01-01&end_date=2024-12-31&dimension=daily&metric_type=satisfaction_rate
+
+### ==================== 审计日志 API ====================
+
+### 获取审计日志列表
+GET {{baseUrl}}/audit/logs?page=1&page_size=20
+
+### 按条件筛选审计日志
+GET {{baseUrl}}/audit/logs?page=1&page_size=20&action_type=create&entity_type=material_batch&operator=张三
+
+### 获取异常事件列表
+GET {{baseUrl}}/audit/exceptions?page=1&page_size=10
+
+### 创建异常事件
+POST {{baseUrl}}/audit/exceptions
+Content-Type: application/json
+
+{
+  "event_code": "EX-NEW-001",
+  "event_name": "新异常事件",
+  "event_type": "quota_over_issue",
+  "severity": "high",
+  "entity_type": "community_quota",
+  "entity_id": 1,
+  "trigger_field": "allocated_quantity",
+  "trigger_value": "150",
+  "threshold_value": 1.2,
+  "handler": "管理员",
+  "handle_deadline": "2024-06-25 18:00:00",
+  "responsible_person": "管理员",
+  "remark": "配额超发异常"
+}
+
+### 处理异常事件
+POST {{baseUrl}}/audit/exceptions/1/handle
+Content-Type: application/json
+
+{
+  "handle_result": "已调整配额，问题解决",
+  "handler": "管理员"
+}
+
+### ==================== 规则配置 API ====================
+
+### 获取规则配置列表
+GET {{baseUrl}}/rules?page=1&page_size=10
+
+### 创建规则配置
+POST {{baseUrl}}/rules
+Content-Type: application/json
+
+{
+  "rule_code": "RULE-NEW-001",
+  "rule_name": "新规则配置",
+  "rule_type": "accuracy_threshold",
+  "rule_value": "90",
+  "threshold": 90.0,
+  "description": "分拣准确率低于90%时触发异常",
+  "is_enabled": true,
+  "responsible_person": "管理员",
+  "remark": "新规则"
+}
+
+### 更新规则配置
+PUT {{baseUrl}}/rules/1
+Content-Type: application/json
+
+{
+  "rule_name": "更新后的规则",
+  "threshold": 95.0,
+  "is_enabled": true
+}
+
+### ==================== 业务领域计算 API ====================
+
+### 生成分拣配额
+POST {{baseUrl}}/business/generate-quotas
+Content-Type: application/json
+
+{
+  "batch_id": 1,
+  "auto_allocate": true,
+  "check_over_issue": true
+}
+
+### 校验一致性
+POST {{baseUrl}}/business/validate-consistency
+Content-Type: application/json
+
+{
+  "batch_id": 1
+}
+
+### 批量导入（预检模式）
+POST {{baseUrl}}/business/batch-import
+Content-Type: application/json
+
+{
+  "entity_type": "material_batch",
+  "items": [
+    {
+      "batch_code": "BATCH-IMPORT-001",
+      "batch_name": "导入批次1",
+      "responsible_person": "导入测试",
+      "batch_date": "2024-06-20"
+    },
+    {
+      "batch_code": "BATCH-IMPORT-002",
+      "batch_name": "导入批次2",
+      "responsible_person": "导入测试",
+      "batch_date": "2024-06-20"
+    }
+  ],
+  "dry_run": true
+}
+
+### 批量导入（实际导入）
+POST {{baseUrl}}/business/batch-import
+Content-Type: application/json
+
+{
+  "entity_type": "material_batch",
+  "items": [
+    {
+      "batch_code": "BATCH-IMPORT-003",
+      "batch_name": "导入批次3",
+      "responsible_person": "导入测试",
+      "batch_date": "2024-06-20"
+    }
+  ],
+  "dry_run": false
+}
